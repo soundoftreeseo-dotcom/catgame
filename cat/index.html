@@ -1,0 +1,625 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>치즈냥 가위바위보</title>
+  <link href="https://fonts.googleapis.com/css2?family=Jua&family=Gaegu:wght@400;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --cheese-yellow: #F9C74F;
+      --cheese-deep:   #F3A72E;
+      --cheese-orange: #F4845F;
+      --cream:         #FFF8E7;
+      --hole-brown:    #7B5E2A;
+      --hole-light:    #E8A830;
+      --dark:          #2D1B00;
+      --white:         #FFFDF5;
+      --shadow:        rgba(45,27,0,0.18);
+      --win-green:     #6BCB77;
+      --lose-red:      #FF6B6B;
+      --draw-blue:     #74B3CE;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      min-height: 100vh;
+      background: var(--cream);
+      font-family: 'Jua', sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-start;
+      padding: 24px 16px 40px;
+      overflow-x: hidden;
+      background-image:
+        radial-gradient(ellipse 120px 80px at 12% 18%, #F9C74F55 0%, transparent 70%),
+        radial-gradient(ellipse 80px 60px at 88% 8%,  #F4845F33 0%, transparent 70%),
+        radial-gradient(ellipse 160px 100px at 50% 95%, #F9C74F33 0%, transparent 70%);
+    }
+
+    /* ===== HEADER ===== */
+    header {
+      text-align: center;
+      margin-bottom: 20px;
+    }
+    .title-badge {
+      display: inline-block;
+      background: var(--cheese-yellow);
+      border: 3px solid var(--hole-brown);
+      border-radius: 60px;
+      padding: 6px 32px;
+      box-shadow: 4px 4px 0 var(--hole-brown);
+      margin-bottom: 6px;
+    }
+    h1 {
+      font-size: 2rem;
+      color: var(--dark);
+      letter-spacing: -0.5px;
+    }
+    .subtitle {
+      font-family: 'Gaegu', cursive;
+      font-size: 1rem;
+      color: var(--hole-brown);
+      opacity: 0.85;
+    }
+
+    /* ===== SCORE BOARD ===== */
+    .scoreboard {
+      display: flex;
+      gap: 12px;
+      margin-bottom: 22px;
+      background: var(--white);
+      border: 2.5px solid var(--hole-brown);
+      border-radius: 20px;
+      padding: 10px 28px;
+      box-shadow: 3px 3px 0 var(--hole-brown);
+    }
+    .score-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-width: 56px;
+    }
+    .score-label { font-size: 0.75rem; color: var(--hole-brown); }
+    .score-num   { font-size: 1.8rem; line-height: 1; color: var(--dark); }
+    .score-sep   { font-size: 1.6rem; color: var(--cheese-deep); align-self: center; margin-top: 10px; }
+
+    /* ===== ARENA ===== */
+    .arena {
+      display: flex;
+      gap: 16px;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 22px;
+      width: 100%;
+      max-width: 480px;
+    }
+    .fighter-box {
+      flex: 1;
+      background: var(--white);
+      border: 2.5px solid var(--hole-brown);
+      border-radius: 20px;
+      padding: 16px 8px 12px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      min-height: 170px;
+      box-shadow: 3px 3px 0 var(--hole-brown);
+      position: relative;
+    }
+    .fighter-label {
+      font-size: 0.8rem;
+      color: var(--hole-brown);
+      background: var(--cheese-yellow);
+      border-radius: 20px;
+      padding: 2px 12px;
+      border: 1.5px solid var(--hole-brown);
+    }
+    .choice-display {
+      font-size: 3.4rem;
+      min-height: 60px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.3s cubic-bezier(.34,1.56,.64,1);
+    }
+    .choice-display.pop { animation: pop 0.4s cubic-bezier(.34,1.56,.64,1) forwards; }
+    @keyframes pop {
+      0%   { transform: scale(0.4) rotate(-10deg); opacity:0; }
+      60%  { transform: scale(1.25) rotate(4deg); }
+      100% { transform: scale(1) rotate(0deg); opacity:1; }
+    }
+    .choice-name {
+      font-size: 0.85rem;
+      color: var(--dark);
+      min-height: 22px;
+    }
+    .vs-badge {
+      background: var(--cheese-deep);
+      color: var(--white);
+      border: 2.5px solid var(--hole-brown);
+      border-radius: 50%;
+      width: 42px; height: 42px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1rem;
+      box-shadow: 2px 2px 0 var(--hole-brown);
+      flex-shrink: 0;
+    }
+
+    /* ===== CAT ===== */
+    .cat-wrapper {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      margin-bottom: 18px;
+      position: relative;
+    }
+    .cat-svg { width: 120px; height: 120px; }
+    .speech-bubble {
+      background: var(--white);
+      border: 2.5px solid var(--hole-brown);
+      border-radius: 16px;
+      padding: 7px 16px;
+      font-family: 'Gaegu', cursive;
+      font-size: 1.05rem;
+      color: var(--dark);
+      margin-top: 6px;
+      min-width: 160px;
+      text-align: center;
+      position: relative;
+      box-shadow: 2px 2px 0 var(--hole-brown);
+      transition: opacity 0.3s;
+    }
+    .speech-bubble::before {
+      content: '';
+      position: absolute;
+      top: -14px; left: 50%;
+      transform: translateX(-50%);
+      border: 7px solid transparent;
+      border-bottom-color: var(--hole-brown);
+    }
+    .speech-bubble::after {
+      content: '';
+      position: absolute;
+      top: -10px; left: 50%;
+      transform: translateX(-50%);
+      border: 6px solid transparent;
+      border-bottom-color: var(--white);
+    }
+
+    /* ===== RESULT BANNER ===== */
+    .result-banner {
+      font-size: 1.5rem;
+      font-weight: bold;
+      padding: 8px 32px;
+      border-radius: 40px;
+      border: 2.5px solid var(--hole-brown);
+      margin-bottom: 20px;
+      box-shadow: 3px 3px 0 var(--hole-brown);
+      min-width: 200px;
+      text-align: center;
+      transition: all 0.35s cubic-bezier(.34,1.56,.64,1);
+      opacity: 0;
+    }
+    .result-banner.show { opacity: 1; animation: bannerIn 0.4s cubic-bezier(.34,1.56,.64,1) forwards; }
+    @keyframes bannerIn {
+      from { transform: scale(0.7) translateY(10px); opacity:0; }
+      to   { transform: scale(1) translateY(0); opacity:1; }
+    }
+    .result-banner.win  { background: var(--win-green);  color: var(--white); }
+    .result-banner.lose { background: var(--lose-red);   color: var(--white); }
+    .result-banner.draw { background: var(--draw-blue);  color: var(--white); }
+    .result-banner.idle { background: var(--cheese-yellow); color: var(--dark); opacity:1; animation:none; }
+
+    /* ===== BUTTONS ===== */
+    .buttons {
+      display: flex;
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+    .btn-choice {
+      background: var(--white);
+      border: 2.5px solid var(--hole-brown);
+      border-radius: 20px;
+      width: 82px; height: 88px;
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+      gap: 4px;
+      cursor: pointer;
+      font-family: 'Jua', sans-serif;
+      font-size: 0.78rem;
+      color: var(--dark);
+      box-shadow: 3px 3px 0 var(--hole-brown);
+      transition: transform 0.12s, box-shadow 0.12s;
+      user-select: none;
+    }
+    .btn-choice .icon { font-size: 2.4rem; line-height: 1; }
+    .btn-choice:hover  { transform: translateY(-3px); box-shadow: 3px 6px 0 var(--hole-brown); background: var(--cheese-yellow); }
+    .btn-choice:active { transform: translateY(1px);  box-shadow: 1px 1px 0 var(--hole-brown); }
+    .btn-choice:disabled { opacity: 0.5; cursor: not-allowed; transform: none; box-shadow: 3px 3px 0 var(--hole-brown); }
+
+    .btn-reset {
+      background: var(--cheese-orange);
+      border: 2.5px solid var(--hole-brown);
+      border-radius: 16px;
+      padding: 10px 28px;
+      font-family: 'Jua', sans-serif;
+      font-size: 1rem;
+      color: var(--white);
+      cursor: pointer;
+      box-shadow: 3px 3px 0 var(--hole-brown);
+      transition: transform 0.12s, box-shadow 0.12s;
+    }
+    .btn-reset:hover  { transform: translateY(-2px); box-shadow: 3px 5px 0 var(--hole-brown); }
+    .btn-reset:active { transform: translateY(1px);  box-shadow: 1px 1px 0 var(--hole-brown); }
+
+    /* ===== CHEESE DECORATION ===== */
+    .cheese-deco {
+      position: fixed;
+      opacity: 0.12;
+      pointer-events: none;
+      z-index: 0;
+    }
+    .cheese-deco.tl { top:-20px;  left:-30px; width:180px; transform: rotate(-18deg); }
+    .cheese-deco.br { bottom:-10px; right:-20px; width:160px; transform: rotate(14deg); }
+
+    .shake { animation: shake 0.4s ease; }
+    @keyframes shake {
+      0%,100% { transform: translateX(0); }
+      20%      { transform: translateX(-6px) rotate(-3deg); }
+      40%      { transform: translateX(6px)  rotate(3deg); }
+      60%      { transform: translateX(-4px) rotate(-2deg); }
+      80%      { transform: translateX(4px)  rotate(2deg); }
+    }
+
+    .history-section { width: 100%; max-width: 480px; }
+    .history-title { font-size: 0.8rem; color: var(--hole-brown); margin-bottom: 6px; text-align: center; }
+    .history-row {
+      display: flex;
+      justify-content: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .hist-chip {
+      font-size: 0.72rem;
+      padding: 2px 10px;
+      border-radius: 20px;
+      border: 1.5px solid;
+      font-family: 'Gaegu', cursive;
+    }
+    .hist-chip.win  { background:#D4F5DA; border-color:var(--win-green);  color:#1a6b28; }
+    .hist-chip.lose { background:#FFD6D6; border-color:var(--lose-red);   color:#7b1010; }
+    .hist-chip.draw { background:#D6EFF9; border-color:var(--draw-blue);  color:#1a4a6b; }
+  </style>
+</head>
+<body>
+
+  <!-- cheese deco bg -->
+  <svg class="cheese-deco tl" viewBox="0 0 200 170" xmlns="http://www.w3.org/2000/svg">
+    <polygon points="10,160 190,150 100,10" fill="#F9C74F"/>
+    <circle cx="60" cy="120" r="18" fill="#E8A830"/>
+    <circle cx="130" cy="100" r="12" fill="#E8A830"/>
+    <circle cx="90" cy="70" r="9" fill="#E8A830"/>
+  </svg>
+  <svg class="cheese-deco br" viewBox="0 0 200 170" xmlns="http://www.w3.org/2000/svg">
+    <polygon points="10,160 190,150 100,10" fill="#F9C74F"/>
+    <circle cx="70" cy="110" r="20" fill="#E8A830"/>
+    <circle cx="140" cy="90" r="13" fill="#E8A830"/>
+    <circle cx="50" cy="60" r="8" fill="#E8A830"/>
+  </svg>
+
+  <header>
+    <div class="title-badge">
+      <h1>🧀 치즈냥 가위바위보</h1>
+    </div>
+    <p class="subtitle">치즈냥이랑 한판 붙어봐요! 🐱</p>
+  </header>
+
+  <!-- Score -->
+  <div class="scoreboard">
+    <div class="score-item">
+      <span class="score-label">나</span>
+      <span class="score-num" id="scorePlayer">0</span>
+    </div>
+    <span class="score-sep">:</span>
+    <div class="score-item">
+      <span class="score-label">무승부</span>
+      <span class="score-num" id="scoreDraw">0</span>
+    </div>
+    <span class="score-sep">:</span>
+    <div class="score-item">
+      <span class="score-label">치즈냥</span>
+      <span class="score-num" id="scoreComp">0</span>
+    </div>
+  </div>
+
+  <!-- Arena -->
+  <div class="arena">
+    <div class="fighter-box">
+      <span class="fighter-label">나</span>
+      <div class="choice-display" id="playerChoice">🤔</div>
+      <div class="choice-name" id="playerName">골라봐요!</div>
+    </div>
+    <div class="vs-badge">VS</div>
+    <div class="fighter-box">
+      <span class="fighter-label">치즈냥</span>
+      <div class="choice-display" id="compChoice">🧀</div>
+      <div class="choice-name" id="compName">준비중…</div>
+    </div>
+  </div>
+
+  <!-- Cat + speech -->
+  <div class="cat-wrapper">
+    <!-- Cheese Cat SVG -->
+    <svg class="cat-svg" id="catSvg" viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg">
+      <!-- body cheese block -->
+      <rect x="22" y="64" width="76" height="44" rx="14" fill="#F9C74F"/>
+      <circle cx="40" cy="80" r="8" fill="#E8A830"/>
+      <circle cx="72" cy="88" r="6" fill="#E8A830"/>
+      <circle cx="54" cy="72" r="5" fill="#E8A830"/>
+      <circle cx="86" cy="74" r="4" fill="#E8A830"/>
+      <!-- head -->
+      <ellipse cx="60" cy="50" rx="32" ry="28" fill="#F9C74F"/>
+      <!-- ears -->
+      <polygon points="28,26 18,8 40,22" fill="#F9C74F" stroke="#F3A72E" stroke-width="1.5"/>
+      <polygon points="92,26 102,8 80,22" fill="#F9C74F" stroke="#F3A72E" stroke-width="1.5"/>
+      <polygon points="30,24 22,12 38,22" fill="#FFCBD1" opacity="0.7"/>
+      <polygon points="90,24 98,12 82,22" fill="#FFCBD1" opacity="0.7"/>
+      <!-- face -->
+      <!-- eyes -->
+      <ellipse id="eyeL" cx="48" cy="48" rx="6" ry="6.5" fill="white"/>
+      <ellipse id="eyeR" cx="72" cy="48" rx="6" ry="6.5" fill="white"/>
+      <circle id="pupilL" cx="49" cy="49" r="3.5" fill="#2D1B00"/>
+      <circle id="pupilR" cx="73" cy="49" r="3.5" fill="#2D1B00"/>
+      <circle cx="50" cy="48" r="1.2" fill="white" opacity="0.8"/>
+      <circle cx="74" cy="48" r="1.2" fill="white" opacity="0.8"/>
+      <!-- nose -->
+      <ellipse cx="60" cy="57" rx="3.5" ry="2.5" fill="#F4845F"/>
+      <!-- mouth -->
+      <path id="catMouth" d="M56,60 Q60,65 64,60" stroke="#7B5E2A" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+      <!-- whiskers -->
+      <line x1="24" y1="55" x2="50" y2="58" stroke="#7B5E2A" stroke-width="1.2" opacity="0.6"/>
+      <line x1="24" y1="60" x2="50" y2="60" stroke="#7B5E2A" stroke-width="1.2" opacity="0.6"/>
+      <line x1="70" y1="58" x2="96" y2="55" stroke="#7B5E2A" stroke-width="1.2" opacity="0.6"/>
+      <line x1="70" y1="60" x2="96" y2="60" stroke="#7B5E2A" stroke-width="1.2" opacity="0.6"/>
+      <!-- cheese holes on body -->
+      <circle cx="36" cy="96" r="3" fill="#E8A830"/>
+      <circle cx="82" cy="88" r="4" fill="#E8A830"/>
+    </svg>
+    <div class="speech-bubble" id="speechBubble">뭐 낼 거야냥? 🧀</div>
+  </div>
+
+  <!-- Result -->
+  <div class="result-banner idle" id="resultBanner">준비됐어요!</div>
+
+  <!-- Choice buttons -->
+  <div class="buttons">
+    <button class="btn-choice" onclick="play('scissors')" id="btnScissors">
+      <span class="icon">✌️</span>가위
+    </button>
+    <button class="btn-choice" onclick="play('rock')" id="btnRock">
+      <span class="icon">✊</span>바위
+    </button>
+    <button class="btn-choice" onclick="play('paper')" id="btnPaper">
+      <span class="icon">🖐️</span>보
+    </button>
+  </div>
+
+  <button class="btn-reset" onclick="resetGame()">🔄 다시 시작</button>
+
+  <!-- History -->
+  <div class="history-section" style="margin-top:18px;">
+    <div class="history-title">최근 기록</div>
+    <div class="history-row" id="historyRow"></div>
+  </div>
+
+<script>
+  const CHOICES = {
+    scissors: { emoji: '✌️', name: '가위' },
+    rock:     { emoji: '✊', name: '바위' },
+    paper:    { emoji: '🖐️', name: '보'  },
+  };
+
+  const WINS_OVER = { scissors: 'paper', rock: 'scissors', paper: 'rock' };
+
+  const catLines = {
+    idle:  ['뭐 낼 거야냥? 🧀','한번 해봐냥!','나 무서워냥~ 🐱','치즈 걸고 한판이냥!'],
+    win:   ['냐하하! 내가 이겼냥~🏆','치즈 내놔냥 😏','또 이겼냥! 역시 냥!','이 정도는 기본이냥~'],
+    lose:  ['으악! 졌냥… 😿','치즈 줘야겠냥…','다음엔 내가 이길냥!','억울하냥!! 😾'],
+    draw:  ['비겼냥! 다시냥~','치즈처럼 고소한 무승부냥🧀','냥? 같은 거 냈냥?','똑같냥이냥!'],
+  };
+
+  let score = { player: 0, comp: 0, draw: 0 };
+  let history = [];
+  let busy = false;
+
+  function randChoice() {
+    const keys = Object.keys(CHOICES);
+    return keys[Math.floor(Math.random() * keys.length)];
+  }
+
+  function randLine(state) {
+    const arr = catLines[state];
+    return arr[Math.floor(Math.random() * arr.length)];
+  }
+
+  function play(playerKey) {
+    if (busy) return;
+    busy = true;
+    setButtonsDisabled(true);
+
+    const compKey = randChoice();
+
+    // Show player immediately
+    setDisplay('playerChoice', CHOICES[playerKey].emoji, true);
+    setName('playerName', CHOICES[playerKey].name);
+
+    // Suspense for computer
+    setDisplay('compChoice', '🎲', false);
+    setName('compName', '고르는중…');
+
+    let countMs = 0;
+    const spinEmojis = ['✌️','✊','🖐️'];
+    let si = 0;
+    const spinInterval = setInterval(() => {
+      document.getElementById('compChoice').textContent = spinEmojis[si++ % 3];
+      countMs += 120;
+      if (countMs >= 800) {
+        clearInterval(spinInterval);
+        revealResult(playerKey, compKey);
+      }
+    }, 120);
+  }
+
+  function revealResult(playerKey, compKey) {
+    setDisplay('compChoice', CHOICES[compKey].emoji, true);
+    setName('compName', CHOICES[compKey].name);
+
+    let state, text, cls;
+    if (playerKey === compKey) {
+      state = 'draw'; text = '🟰 무승부!'; cls = 'draw'; score.draw++;
+    } else if (WINS_OVER[playerKey] === compKey) {
+      state = 'win';  text = '🎉 이겼다!'; cls = 'win';  score.player++;
+      catFaceEmotion('lose');
+    } else {
+      state = 'lose'; text = '😢 졌어요…'; cls = 'lose'; score.comp++;
+      catFaceEmotion('win');
+    }
+    if (state === 'draw') catFaceEmotion('draw');
+
+    document.getElementById('speechBubble').textContent = randLine(state);
+
+    const banner = document.getElementById('resultBanner');
+    banner.className = 'result-banner';
+    void banner.offsetWidth;
+    banner.textContent = text;
+    banner.className = `result-banner ${cls} show`;
+
+    updateScores();
+    addHistory(state, playerKey, compKey);
+
+    setTimeout(() => {
+      setButtonsDisabled(false);
+      busy = false;
+      catFaceEmotion('idle');
+    }, 1800);
+  }
+
+  function setDisplay(id, emoji, withPop) {
+    const el = document.getElementById(id);
+    el.textContent = emoji;
+    if (withPop) {
+      el.classList.remove('pop');
+      void el.offsetWidth;
+      el.classList.add('pop');
+    }
+  }
+
+  function setName(id, name) {
+    document.getElementById(id).textContent = name;
+  }
+
+  function setButtonsDisabled(disabled) {
+    ['btnScissors','btnRock','btnPaper'].forEach(id => {
+      document.getElementById(id).disabled = disabled;
+    });
+  }
+
+  function updateScores() {
+    document.getElementById('scorePlayer').textContent = score.player;
+    document.getElementById('scoreDraw').textContent   = score.draw;
+    document.getElementById('scoreComp').textContent   = score.comp;
+  }
+
+  function addHistory(state, p, c) {
+    history.unshift({ state, p, c });
+    if (history.length > 10) history.pop();
+    const row = document.getElementById('historyRow');
+    row.innerHTML = history.map(h =>
+      `<span class="hist-chip ${h.state}">${CHOICES[h.p].emoji}vs${CHOICES[h.c].emoji} ${h.state === 'win' ? '승' : h.state === 'lose' ? '패' : '무'}</span>`
+    ).join('');
+  }
+
+  function catFaceEmotion(state) {
+    const mouth = document.getElementById('catMouth');
+    const eyeL = document.getElementById('eyeL');
+    const eyeR = document.getElementById('eyeR');
+    const catSvg = document.getElementById('catSvg');
+    if (state === 'win') {
+      // happy/surprised (win for cat)
+      mouth.setAttribute('d', 'M54,59 Q60,66 66,59');
+      eyeL.setAttribute('ry', '5');
+      eyeR.setAttribute('ry', '5');
+      catSvg.style.animation = 'none';
+    } else if (state === 'lose') {
+      // sad face (cat loses)
+      mouth.setAttribute('d', 'M56,63 Q60,58 64,63');
+      eyeL.setAttribute('ry', '4');
+      eyeR.setAttribute('ry', '4');
+      catSvg.classList.remove('shake');
+      void catSvg.offsetWidth;
+      catSvg.classList.add('shake');
+    } else if (state === 'draw') {
+      mouth.setAttribute('d', 'M56,61 Q60,61 64,61');
+      eyeL.setAttribute('ry', '6.5');
+      eyeR.setAttribute('ry', '6.5');
+    } else {
+      // idle
+      mouth.setAttribute('d', 'M56,60 Q60,65 64,60');
+      eyeL.setAttribute('ry', '6.5');
+      eyeR.setAttribute('ry', '6.5');
+      catSvg.classList.remove('shake');
+    }
+  }
+
+  function resetGame() {
+    score = { player: 0, comp: 0, draw: 0 };
+    history = [];
+    updateScores();
+    document.getElementById('historyRow').innerHTML = '';
+    setDisplay('playerChoice', '🤔', false);
+    setDisplay('compChoice',   '🧀', false);
+    setName('playerName', '골라봐요!');
+    setName('compName',   '준비중…');
+    const banner = document.getElementById('resultBanner');
+    banner.className = 'result-banner idle';
+    banner.textContent = '준비됐어요!';
+    document.getElementById('speechBubble').textContent = '다시 해봐냥! 🧀';
+    catFaceEmotion('idle');
+    setButtonsDisabled(false);
+    busy = false;
+  }
+
+  // Idle eye blink animation
+  setInterval(() => {
+    if (busy) return;
+    ['eyeL','eyeR'].forEach(id => {
+      const el = document.getElementById(id);
+      el.setAttribute('ry','1');
+      setTimeout(() => el.setAttribute('ry','6.5'), 120);
+    });
+  }, 3200);
+
+  // Idle pupil look-around
+  setInterval(() => {
+    if (busy) return;
+    const dx = (Math.random() - 0.5) * 3;
+    const dy = (Math.random() - 0.5) * 2;
+    document.getElementById('pupilL').setAttribute('cx', 49 + dx);
+    document.getElementById('pupilL').setAttribute('cy', 49 + dy);
+    document.getElementById('pupilR').setAttribute('cx', 73 + dx);
+    document.getElementById('pupilR').setAttribute('cy', 49 + dy);
+  }, 2000);
+
+  // Random idle speech
+  setInterval(() => {
+    if (!busy) {
+      document.getElementById('speechBubble').textContent = randLine('idle');
+    }
+  }, 5000);
+</script>
+</body>
+</html>
